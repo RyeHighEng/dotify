@@ -1,11 +1,15 @@
-# Braille Terminal Art Converter
+<p align="center">
+  <img src="assets/logo.png" alt="Dotify logo" width="420">
+</p>
+
+# Dotify
 
 Convert images into Unicode Braille terminal art with optional ANSI color.
 
-The converter is tuned for neon line-art splash screens: it samples an image
-onto a Braille dot grid, thresholds visible pixels, and emits high-resolution
-terminal output. It can preserve source colors with truecolor ANSI, snap colors
-to small palettes, or emit plain Unicode for environments without color support.
+Dotify is tuned for neon line-art splash screens: it samples an image onto a
+Braille dot grid, thresholds visible pixels, and emits high-resolution terminal
+output. It can preserve source colors with truecolor ANSI, snap colors to small
+palettes, or emit plain Unicode for environments without color support.
 
 ## Features
 
@@ -43,7 +47,7 @@ After installing the package, you can use the console script:
 
 ```sh
 uv pip install .
-braille-term-art input.png --cols 80 --rows 40 --output splash.ans
+dotify input.png --cols 80 --rows 40 --output splash.ans
 ```
 
 ## Neon Truecolor Example
