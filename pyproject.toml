@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "braille-terminal-art-converter"
+version = "0.1.0"
+description = "Convert images into Unicode Braille terminal art with optional ANSI truecolor/palette output."
+requires-python = ">=3.10"
+dependencies = [
+  "Pillow>=10.0",
+  "numpy>=1.24",
+]
+
+[project.scripts]
+braille-term-art = "terminal_art_converter:main"
+
+[tool.setuptools]
+py-modules = ["terminal_art_converter"]
