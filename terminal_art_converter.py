@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import colorsys
+import shutil
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -52,8 +53,8 @@ NAMED_PALETTES: dict[str, list[tuple[int, int, int]]] = {
 
 @dataclass(frozen=True)
 class RenderOptions:
-    cols: int = 80
-    rows: int = 40
+    cols: int | None = None
+    rows: int | None = None
     fit: str = "contain"              # contain, cover, stretch
     background: tuple[int, int, int] = (0, 0, 0)
     mask_mode: str = "neon"           # neon, luminance, alpha
@@ -214,10 +215,31 @@ def weighted_average_color(samples: np.ndarray) -> np.ndarray:
     return (samples * weights[:, None]).sum(axis=0) / weights.sum()
 
 
+def resolve_render_size(image: Image.Image, opts: RenderOptions) -> tuple[int, int]:
+    width, height = image.size
+    aspect = width / height
+
+    if opts.cols is None and opts.rows is None:
+        cols = shutil.get_terminal_size((80, 24)).columns
+        rows = round(cols / (2 * aspect))
+    elif opts.cols is None:
+        rows = opts.rows
+        cols = round(2 * rows * aspect)
+    elif opts.rows is None:
+        cols = opts.cols
+        rows = round(cols / (2 * aspect))
+    else:
+        cols = opts.cols
+        rows = opts.rows
+
+    return max(1, cols), max(1, rows)
+
+
 def render_image(image_path: Path | str, opts: RenderOptions) -> tuple[str, str]:
     """Render an image and return (ansi_text, plain_text)."""
     image = Image.open(image_path)
-    dot_w, dot_h = opts.cols * 2, opts.rows * 4
+    cols, rows = resolve_render_size(image, opts)
+    dot_w, dot_h = cols * 2, rows * 4
     rgb, alpha = fit_image_to_dot_canvas(image, (dot_w, dot_h), opts.fit, opts.background)
     mask = build_mask(rgb, alpha, opts)
     palette = np.asarray(opts.palette, dtype=np.float32)
@@ -225,11 +247,11 @@ def render_image(image_path: Path | str, opts: RenderOptions) -> tuple[str, str]
     plain_lines: list[str] = []
     ansi_lines: list[str] = []
 
-    for cell_y in range(opts.rows):
+    for cell_y in range(rows):
         plain_chars: list[str] = []
         cell_colors: list[tuple[int, int, int] | None] = []
 
-        for cell_x in range(opts.cols):
+        for cell_x in range(cols):
             bits = 0
             samples: list[np.ndarray] = []
             for dy in range(4):
@@ -356,8 +378,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("-o", "--output", type=Path, default=None, help="ANSI output path; stdout if omitted")
     parser.add_argument("--plain", type=Path, default=None, help="also write plain Unicode output without ANSI escapes")
     parser.add_argument("--shell-script", type=Path, default=None, help="also write a runnable shell script that prints the ANSI art")
-    parser.add_argument("--cols", type=positive_int, default=80, help="terminal columns")
-    parser.add_argument("--rows", type=positive_int, default=40, help="terminal rows")
+    parser.add_argument("--cols", type=positive_int, default=None, help="terminal columns; auto-detected if omitted")
+    parser.add_argument("--rows", type=positive_int, default=None, help="terminal rows; calculated from image aspect ratio if omitted")
     parser.add_argument("--fit", choices=("contain", "cover", "stretch"), default="contain", help="resize mode; contain/cover preserve aspect ratio")
     parser.add_argument("--background", type=parse_rgb, default=(0, 0, 0), help="background color as #RRGGBB or r,g,b")
     parser.add_argument("--mask-mode", choices=("neon", "luminance", "alpha"), default="neon", help="which pixels become Braille dots")
