@@ -163,16 +163,25 @@ def build_mask(rgb: np.ndarray, alpha: np.ndarray, opts: RenderOptions) -> np.nd
     luminance = rgb[:, :, 0] * 0.2126 + rgb[:, :, 1] * 0.7152 + rgb[:, :, 2] * 0.0722
 
     if opts.mask_mode == "neon":
+        min_saturation = 0 if is_grayscale(rgb, alpha, opts.min_alpha) else opts.min_saturation
         return (
             (alpha >= opts.min_alpha)
             & (max_channel >= opts.min_channel)
-            & (saturation >= opts.min_saturation)
+            & (saturation >= min_saturation)
         )
     if opts.mask_mode == "luminance":
         return (alpha >= opts.min_alpha) & (luminance >= opts.luminance_threshold)
     if opts.mask_mode == "alpha":
         return alpha >= opts.min_alpha
     raise ValueError(f"unknown mask mode: {opts.mask_mode}")
+
+
+def is_grayscale(rgb: np.ndarray, alpha: np.ndarray, min_alpha: int) -> bool:
+    visible = alpha >= min_alpha
+    if not visible.any():
+        return False
+    channel_spread = rgb[visible].max(axis=1) - rgb[visible].min(axis=1)
+    return bool(np.percentile(channel_spread, 95) < 8)
 
 
 def nearest_palette_color(rgb: np.ndarray, palette: np.ndarray) -> tuple[int, int, int]:
